@@ -1,0 +1,6 @@
+{
+  "name": "Rideline Bike Rentals",
+  "description": "Flexible 6-hour, 12-hour, daily, and multi-day bike rentals with driving license capture, live selfie verification, and itemized customer checkout.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

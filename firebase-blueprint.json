@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Basic account profile for a rider.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Rider full display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "description": "Preferred display currency.",
+          "enum": ["INR", "USD"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "preferredCurrency", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Bike Rental Booking",
+      "description": "A private bike rental reservation including verification metadata and itemized payable amounts. Raw camera images are stored locally on-device in IndexedDB, never in Firestore.",
+      "type": "object",
+      "properties": {
+        "bookingCode": {
+          "type": "string",
+          "description": "Human-readable booking reference code.",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "description": "Identifier of the rented bike.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeName": {
+          "type": "string",
+          "description": "Display name of the rented bike.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bikeCategory": {
+          "type": "string",
+          "description": "Bike category.",
+          "enum": ["Cruiser", "Scooter", "Touring", "Electric", "Sport"]
+        },
+        "planType": {
+          "type": "string",
+          "description": "Rental duration tier.",
+          "enum": ["6h", "12h", "24h", "multi_day"]
+        },
+        "durationHours": {
+          "type": "number",
+          "description": "Total rental duration in hours (6 to 336)."
+        },
+        "durationDays": {
+          "type": "number",
+          "description": "Days count for multi-day bookings (0 for hourly plans, 2 to 14 for multi_day)."
+        },
+        "pickupAt": {
+          "type": "string",
+          "description": "ISO pickup date and time string.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "returnAt": {
+          "type": "string",
+          "description": "ISO return date and time string.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "pickupHub": {
+          "type": "string",
+          "description": "Selected pickup location.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency used at checkout.",
+          "enum": ["INR", "USD"]
+        },
+        "includedKm": {
+          "type": "number",
+          "description": "Included kilometers for this rental plan."
+        },
+        "extraKmRate": {
+          "type": "number",
+          "description": "Charge per extra kilometer beyond included limit."
+        },
+        "baseAmount": {
+          "type": "number",
+          "description": "Base rental fee before discount."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Multi-day discount amount."
+        },
+        "addonsAmount": {
+          "type": "number",
+          "description": "Sum of selected gear and protection add-ons."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "Tax amount applied to subtotal."
+        },
+        "securityDeposit": {
+          "type": "number",
+          "description": "Refundable security deposit."
+        },
+        "totalPayable": {
+          "type": "number",
+          "description": "Total amount payable including deposit and taxes."
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "Amount already paid."
+        },
+        "amountDue": {
+          "type": "number",
+          "description": "Remaining balance payable by customer."
+        },
+        "addons": {
+          "type": "array",
+          "description": "Up to 5 selected add-on labels."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Selected payment method.",
+          "enum": ["upi", "card", "netbanking", "pay_at_pickup"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "Current payment state.",
+          "enum": ["paid", "pending_pickup", "refunded"]
+        },
+        "paymentReference": {
+          "type": "string",
+          "description": "Payment reference string.",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "description": "Booking lifecycle state.",
+          "enum": ["reserved", "confirmed", "active", "completed", "cancelled"]
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name matching license.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Customer contact mobile number.",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s()]+$"
+        },
+        "emergencyContact": {
+          "type": "string",
+          "description": "Emergency contact number.",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s()]+$"
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "Driving license identifier.",
+          "minLength": 5,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9\\-\\s]+$"
+        },
+        "licenseState": {
+          "type": "string",
+          "description": "Issuing state or authority.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "licenseExpiry": {
+          "type": "string",
+          "description": "License expiry date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "licenseFrontCaptured": {
+          "type": "boolean",
+          "description": "Whether the front license photo was captured on device."
+        },
+        "licenseBackCaptured": {
+          "type": "boolean",
+          "description": "Whether the back license photo was captured on device."
+        },
+        "licenseMediaKey": {
+          "type": "string",
+          "description": "Local IndexedDB key prefix for license images.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "selfieCaptured": {
+          "type": "boolean",
+          "description": "Whether live selfie verification photo was captured."
+        },
+        "selfieConfirmedMatch": {
+          "type": "boolean",
+          "description": "Whether customer attested selfie matches license holder."
+        },
+        "selfieCapturedAt": {
+          "type": "string",
+          "description": "ISO timestamp when selfie was captured.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was last updated."
+        }
+      },
+      "required": [
+        "bookingCode",
+        "userId",
+        "bikeId",
+        "bikeName",
+        "bikeCategory",
+        "planType",
+        "durationHours",
+        "durationDays",
+        "pickupAt",
+        "returnAt",
+        "pickupHub",
+        "currency",
+        "includedKm",
+        "extraKmRate",
+        "baseAmount",
+        "discountAmount",
+        "addonsAmount",
+        "taxAmount",
+        "securityDeposit",
+        "totalPayable",
+        "amountPaid",
+        "amountDue",
+        "addons",
+        "paymentMethod",
+        "paymentStatus",
+        "paymentReference",
+        "status",
+        "customerName",
+        "customerPhone",
+        "emergencyContact",
+        "licenseNumber",
+        "licenseState",
+        "licenseExpiry",
+        "licenseFrontCaptured",
+        "licenseBackCaptured",
+        "licenseMediaKey",
+        "selfieCaptured",
+        "selfieConfirmedMatch",
+        "selfieCapturedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private rider profile document scoped strictly to its owner."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private bike rental bookings with license/selfie verification flags and payable breakdown."
+    }
+  }
+}

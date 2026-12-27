@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'yallalingmpoojari1234@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // Entity Blueprint: UserProfile
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredCurrency', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'preferredCurrency', 'createdAt', 'updatedAt']) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid == expectedUid &&
+        isValidString(data.displayName, 1, 100) &&
+        data.preferredCurrency in ['INR', 'USD'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Entity Blueprint: Booking
+    function isValidBooking(data, expectedUserId) {
+      return data.keys().hasAll([
+          'bookingCode', 'userId', 'bikeId', 'bikeName', 'bikeCategory',
+          'planType', 'durationHours', 'durationDays', 'pickupAt', 'returnAt',
+          'pickupHub', 'currency', 'includedKm', 'extraKmRate',
+          'baseAmount', 'discountAmount', 'addonsAmount', 'taxAmount',
+          'securityDeposit', 'totalPayable', 'amountPaid', 'amountDue',
+          'addons', 'paymentMethod', 'paymentStatus', 'paymentReference',
+          'status', 'customerName', 'customerPhone', 'emergencyContact',
+          'licenseNumber', 'licenseState', 'licenseExpiry',
+          'licenseFrontCaptured', 'licenseBackCaptured', 'licenseMediaKey',
+          'selfieCaptured', 'selfieConfirmedMatch', 'selfieCapturedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingCode', 'userId', 'bikeId', 'bikeName', 'bikeCategory',
+          'planType', 'durationHours', 'durationDays', 'pickupAt', 'returnAt',
+          'pickupHub', 'currency', 'includedKm', 'extraKmRate',
+          'baseAmount', 'discountAmount', 'addonsAmount', 'taxAmount',
+          'securityDeposit', 'totalPayable', 'amountPaid', 'amountDue',
+          'addons', 'paymentMethod', 'paymentStatus', 'paymentReference',
+          'status', 'customerName', 'customerPhone', 'emergencyContact',
+          'licenseNumber', 'licenseState', 'licenseExpiry',
+          'licenseFrontCaptured', 'licenseBackCaptured', 'licenseMediaKey',
+          'selfieCaptured', 'selfieConfirmedMatch', 'selfieCapturedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.bookingCode, 6, 24) &&
+        data.bookingCode.matches('^[A-Z0-9\\-]+$') &&
+        isValidString(data.userId, 1, 128) &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId == expectedUserId &&
+        isValidString(data.bikeId, 1, 64) &&
+        data.bikeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidString(data.bikeName, 1, 80) &&
+        data.bikeCategory in ['Cruiser', 'Scooter', 'Touring', 'Electric', 'Sport'] &&
+        data.planType in ['6h', '12h', '24h', 'multi_day'] &&
+        isValidNumber(data.durationHours, 6, 336) &&
+        isValidNumber(data.durationDays, 0, 14) &&
+        isValidString(data.pickupAt, 10, 40) &&
+        isValidString(data.returnAt, 10, 40) &&
+        isValidString(data.pickupHub, 2, 80) &&
+        data.currency in ['INR', 'USD'] &&
+        isValidNumber(data.includedKm, 10, 5000) &&
+        isValidNumber(data.extraKmRate, 0, 500) &&
+        isValidNumber(data.baseAmount, 0, 500000) &&
+        isValidNumber(data.discountAmount, 0, 200000) &&
+        isValidNumber(data.addonsAmount, 0, 100000) &&
+        isValidNumber(data.taxAmount, 0, 200000) &&
+        isValidNumber(data.securityDeposit, 0, 200000) &&
+        isValidNumber(data.totalPayable, 0, 1000000) &&
+        isValidNumber(data.amountPaid, 0, 1000000) &&
+        isValidNumber(data.amountDue, 0, 1000000) &&
+        (data.amountPaid + data.amountDue >= data.totalPayable - 1) &&
+        (data.amountPaid + data.amountDue <= data.totalPayable + 1) &&
+        data.addons is list &&
+        data.addons.size() <= 5 &&
+        (data.addons.size() == 0 || isValidString(data.addons[0], 1, 60)) &&
+        data.paymentMethod in ['upi', 'card', 'netbanking', 'pay_at_pickup'] &&
+        data.paymentStatus in ['paid', 'pending_pickup', 'refunded'] &&
+        isValidString(data.paymentReference, 0, 64) &&
+        data.status in ['reserved', 'confirmed', 'active', 'completed', 'cancelled'] &&
+        isValidString(data.customerName, 2, 100) &&
+        isValidString(data.customerPhone, 7, 20) &&
+        data.customerPhone.matches('^[0-9+\\-\\s()]+$') &&
+        isValidString(data.emergencyContact, 7, 20) &&
+        data.emergencyContact.matches('^[0-9+\\-\\s()]+$') &&
+        isValidString(data.licenseNumber, 5, 32) &&
+        data.licenseNumber.matches('^[A-Za-z0-9\\-\\s]+$') &&
+        isValidString(data.licenseState, 2, 60) &&
+        isValidString(data.licenseExpiry, 10, 10) &&
+        data.licenseExpiry.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.licenseFrontCaptured is bool &&
+        data.licenseFrontCaptured == true &&
+        data.licenseBackCaptured is bool &&
+        data.licenseBackCaptured == true &&
+        isValidString(data.licenseMediaKey, 4, 128) &&
+        data.licenseMediaKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.selfieCaptured is bool &&
+        data.selfieCaptured == true &&
+        data.selfieConfirmedMatch is bool &&
+        data.selfieConfirmedMatch == true &&
+        isValidString(data.selfieCapturedAt, 10, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Valid Initial Create State for Booking
+    function isValidInitialBookingState(data) {
+      return (
+        (data.status == 'confirmed' &&
+          data.paymentStatus == 'paid' &&
+          data.paymentMethod in ['upi', 'card', 'netbanking'] &&
+          data.amountDue == 0 &&
+          data.amountPaid == data.totalPayable) ||
+        (data.status == 'reserved' &&
+          data.paymentStatus == 'pending_pickup' &&
+          data.paymentMethod == 'pay_at_pickup' &&
+          data.amountPaid == 0 &&
+          data.amountDue == data.totalPayable)
+      );
+    }
+
+    // Action-Based Booking Update Guards
+    function isNotTerminal() {
+      return !(existing().status in ['completed', 'cancelled']);
+    }
+
+    function isPayBalanceAction() {
+      return existing().status == 'reserved' &&
+        existing().paymentStatus == 'pending_pickup' &&
+        incoming().status == 'confirmed' &&
+        incoming().paymentStatus == 'paid' &&
+        incoming().paymentMethod in ['upi', 'card', 'netbanking'] &&
+        incoming().amountPaid == existing().totalPayable &&
+        incoming().amountDue == 0 &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'paymentMethod', 'paymentReference',
+          'amountPaid', 'amountDue', 'updatedAt'
+        ]);
+    }
+
+    function isStartRideAction() {
+      return existing().status == 'confirmed' &&
+        existing().paymentStatus == 'paid' &&
+        incoming().status == 'active' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isCompleteRideAction() {
+      return existing().status == 'active' &&
+        incoming().status == 'completed' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isCancelBookingAction() {
+      return existing().status in ['reserved', 'confirmed'] &&
+        incoming().status == 'cancelled' &&
+        (
+          (existing().paymentStatus == 'paid' && incoming().paymentStatus == 'refunded') ||
+          (existing().paymentStatus == 'pending_pickup' && incoming().paymentStatus == 'pending_pickup')
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+    }
+
+    // Users Collection (Strict Private Profile)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredCurrency', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // User Bookings Subcollection (Strict PII Isolation)
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) &&
+          isValidId(bookingId) &&
+          (isOwner(userId) || isAdmin());
+
+        allow list: if isSignedIn() &&
+          (
+            (resource.data.userId == request.auth.uid && request.auth.uid == userId) ||
+            isAdmin()
+          );
+
+        allow create: if isValidId(userId) &&
+          isValidId(bookingId) &&
+          isVerifiedOwner(userId) &&
+          isValidBooking(incoming(), userId) &&
+          isValidInitialBookingState(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(bookingId) &&
+          isValidBooking(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().bookingCode == existing().bookingCode &&
+          incoming().bikeId == existing().bikeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (isVerifiedOwner(userId) && isNotTerminal() && (
+              isPayBalanceAction() ||
+              isStartRideAction() ||
+              isCompleteRideAction() ||
+              isCancelBookingAction()
+            ))
+          );
+
+        allow delete: if false;
+      }
+    }
+  }
+}
